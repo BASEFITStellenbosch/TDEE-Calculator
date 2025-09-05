@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TDEE Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f0f0;
+        }
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #dcdcdc;
+        }
+        .input-field {
+            border: 1px solid #dcdcdc;
+        }
+        .btn-metric-imperial {
+            background-color: #2b2b2b;
+            color: #ffffff;
+            transition: background-color 0.2s;
+        }
+        .btn-metric-imperial.active {
+            background-color: #ffffff;
+            color: #2b2b2b;
+            border-bottom: 2px solid #b22222;
+        }
+        .btn-calculate {
+            background-color: #b22222;
+            color: #ffffff;
+            box-shadow: 0 4px 6px rgba(178, 34, 34, 0.4);
+            transition: background-color 0.2s;
+        }
+        .btn-calculate:hover {
+            background-color: #8b0000;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 flex items-center justify-center min-h-screen">
+
+    <!-- Main Container -->
+    <div class="max-w-4xl w-full">
+
+        <!-- Calculator Card -->
+        <div class="card p-6 sm:p-10 rounded-2xl shadow-xl">
+            <div class="flex items-center justify-start mb-6 space-x-2">
+                <button id="imperialBtn" class="px-6 py-2 rounded-t-lg text-sm font-bold transition-all btn-metric-imperial" onclick="toggleUnits(false)">IMPERIAL</button>
+                <button id="metricBtn" class="px-6 py-2 rounded-t-lg text-sm font-bold transition-all btn-metric-imperial active" onclick="toggleUnits(true)">METRIC</button>
+            </div>
+
+            <h2 class="text-2xl font-bold mb-4">Personal Information</h2>
+            
+            <!-- Form -->
+            <form id="tdeeForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Gender -->
+                <div class="flex flex-col">
+                    <label for="gender" class="text-sm font-bold mb-2">Gender:</label>
+                    <select id="gender" class="p-3 rounded-md input-field focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="female">Female</option>
+                        <option value="male">Male</option>
+                    </select>
+                </div>
+                
+                <!-- Weight Input -->
+                <div class="flex flex-col">
+                    <label for="weight" class="text-sm font-bold mb-2">Weight (<span id="weightUnit">kg</span>):</label>
+                    <input type="number" id="weight" step="any" placeholder="Enter weight" class="p-3 rounded-md input-field focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <!-- Age Input -->
+                <div class="flex flex-col">
+                    <label for="age" class="text-sm font-bold mb-2">Age (years):</label>
+                    <input type="number" id="age" placeholder="Enter age" class="p-3 rounded-md input-field focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <!-- Height Input -->
+                <div class="flex flex-col">
+                    <label for="height" class="text-sm font-bold mb-2">Height (<span id="heightUnit">cm</span>):</label>
+                    <input type="number" id="height" step="any" placeholder="Enter height" class="p-3 rounded-md input-field focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <!-- Activity Level Dropdown -->
+                <div class="flex flex-col md:col-span-2">
+                    <label for="activity" class="text-sm font-bold mb-2">Activity Level:</label>
+                    <select id="activity" class="p-3 rounded-md input-field focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="1.2">Sedentary (little or no exercise)</option>
+                        <option value="1.375">Lightly active (light exercise 1-3 days/week)</option>
+                        <option value="1.55">Moderately active (moderate exercise 3-5 days/week)</option>
+                        <option value="1.725">Very active (hard exercise 6-7 days/week)</option>
+                        <option value="1.9">Extra active (very hard exercise or physical job)</option>
+                    </select>
+                </div>
+                
+                <!-- Calculate Button -->
+                <div class="flex flex-col md:col-span-2 mt-4">
+                    <button id="calculateBtn" type="button" class="w-full text-white font-bold py-4 rounded-md btn-calculate" onclick="calculateTDEE()">
+                        CALCULATE TDEE
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Results Section -->
+            <div id="results" class="mt-8 pt-8 border-t border-dashed border-gray-300 hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-center">
+                    <div>
+                        <h3 class="text-2xl font-bold mb-2">BASED ON YOUR STATS</h3>
+                        <p class="text-4xl font-bold text-red-700 mb-1" id="tdeeResult">-</p>
+                        <p class="text-base font-bold">Total Daily Energy Expenditure (TDEE)</p>
+                        <p class="text-xl font-bold text-red-700 mt-4" id="bmrResult">-</p>
+                        <p class="text-base font-bold">Basal Metabolic Rate (BMR)</p>
+                    </div>
+                    <div>
+                        <h4 class="text-2xl font-bold mb-2">BY ACTIVITY LEVEL</h4>
+                        <div class="grid grid-cols-1 gap-2" id="activityResults">
+                            <!-- Results will be dynamically inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const resultsDiv = document.getElementById('results');
+        const weightInput = document.getElementById('weight');
+        const heightInput = document.getElementById('height');
+        const weightUnitSpan = document.getElementById('weightUnit');
+        const heightUnitSpan = document.getElementById('heightUnit');
+        const metricBtn = document.getElementById('metricBtn');
+        const imperialBtn = document.getElementById('imperialBtn');
+        const tdeeResultSpan = document.getElementById('tdeeResult');
+        const bmrResultSpan = document.getElementById('bmrResult');
+        const activityResultsDiv = document.getElementById('activityResults');
+
+        let isMetric = true;
+
+        // Activity level multipliers and their labels
+        const activityLevels = {
+            '1.2': 'Sedentary',
+            '1.375': 'Lightly Active',
+            '1.55': 'Moderately Active',
+            '1.725': 'Very Active',
+            '1.9': 'Extra Active'
+        };
+        
+        // Function to toggle between metric and imperial units
+        function toggleUnits(useMetric) {
+            isMetric = useMetric;
+            if (isMetric) {
+                weightUnitSpan.textContent = 'kg';
+                heightUnitSpan.textContent = 'cm';
+                metricBtn.classList.add('active');
+                imperialBtn.classList.remove('active');
+            } else {
+                weightUnitSpan.textContent = 'lbs';
+                heightUnitSpan.textContent = 'in';
+                imperialBtn.classList.add('active');
+                metricBtn.classList.remove('active');
+            }
+        }
+
+        // Function to calculate BMR and TDEE
+        function calculateTDEE() {
+            // Get input values
+            const gender = document.getElementById('gender').value;
+            let weight = parseFloat(weightInput.value);
+            let height = parseFloat(heightInput.value);
+            const age = parseInt(document.getElementById('age').value);
+            const activityMultiplier = parseFloat(document.getElementById('activity').value);
+
+            // Validation
+            if (isNaN(weight) || isNaN(height) || isNaN(age) || weight <= 0 || height <= 0 || age <= 0) {
+                tdeeResultSpan.textContent = 'Error';
+                bmrResultSpan.textContent = 'Error';
+                activityResultsDiv.innerHTML = '<p class="text-red-500 text-center col-span-full">Please enter valid numbers for all fields.</p>';
+                resultsDiv.classList.remove('hidden');
+                return;
+            }
+
+            // Convert imperial units to metric if necessary
+            let weightKg = isMetric ? weight : weight * 0.453592;
+            let heightCm = isMetric ? height : height * 2.54;
+
+            // Mifflin-St Jeor Equation for BMR
+            let bmr;
+            if (gender === 'male') {
+                bmr = (10 * weightKg) + (6.25 * heightCm) - (5 * age) + 5;
+            } else { // female
+                bmr = (10 * weightKg) + (6.25 * heightCm) - (5 * age) - 161;
+            }
+
+            // Calculate TDEE
+            const tdee = bmr * activityMultiplier;
+
+            // Display results
+            tdeeResultSpan.textContent = Math.round(tdee);
+            bmrResultSpan.textContent = Math.round(bmr);
+            
+            // Show the results section
+            resultsDiv.classList.remove('hidden');
+
+            // Generate and display TDEE for all activity levels
+            let resultsHtml = '';
+            for (const multiplier in activityLevels) {
+                const activityTDEE = bmr * parseFloat(multiplier);
+                resultsHtml += `
+                    <div class="flex justify-between items-center p-2 rounded-md bg-gray-100">
+                        <span class="font-semibold text-sm">${activityLevels[multiplier]}</span>
+                        <span class="font-bold text-base text-red-700">${Math.round(activityTDEE)}</span>
+                    </div>
+                `;
+            }
+            activityResultsDiv.innerHTML = resultsHtml;
+        }
+
+        // Initial state
+        toggleUnits(true);
+    </script>
+</body>
+</html>
